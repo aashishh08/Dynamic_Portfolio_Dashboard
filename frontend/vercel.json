@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "http://YOUR_EC2_IP_ADDRESS:3000/:path*"
+    }
+  ]
+}
