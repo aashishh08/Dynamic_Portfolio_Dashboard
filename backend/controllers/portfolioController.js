@@ -4,6 +4,9 @@ const { getYahooStockData, getScreenerBseStockData } = require('../services/yaho
 const { getGoogleFinanceData } = require('../services/googleService');
 const pLimit = require('p-limit').default;
 
+// Limit concurrency for external API calls to avoid rate-limiting (Global limits)
+const yahooLimit = pLimit(4); // Max 4 Yahoo calls at a time (increased from 2 due to shared browser)
+const googleLimit = pLimit(2); // Max 2 Google calls at a time
 
 async function getPortfolioData(req, res) {
   try {
@@ -19,10 +22,6 @@ async function getPortfolioData(req, res) {
       const price = Number(item['Purchase Price'] || item['__EMPTY_2']) || 0;
       totalInvestment += qty * price;
     });
-
-    // Limit concurrency for external API calls to avoid rate-limiting
-    const yahooLimit = pLimit(2); // Max 2 Yahoo calls at a time
-    const googleLimit = pLimit(2); // Max 2 Google calls at a time
 
     // For each stock, fetch live data and compute derived fields
     const processedData = await Promise.all(
@@ -49,7 +48,10 @@ async function getPortfolioData(req, res) {
           // BSE stock: use Screener.in scraper
           let screenerResult = { cmp: null, peRatio: 'N/A', latestEarnings: 'N/A', error: 'Not fetched' };
           try {
-            screenerResult = await getScreenerBseStockData(rawSymbol);
+            // Apply concurrency limit for BSE calls as well
+            screenerResult = await yahooLimit(async () => {
+              return await getScreenerBseStockData(rawSymbol);
+            });
           } catch (e) {
             screenerResult = { cmp: null, peRatio: 'N/A', latestEarnings: 'N/A', error: e.message };
           }

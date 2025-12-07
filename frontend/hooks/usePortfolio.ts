@@ -47,8 +47,8 @@ export function usePortfolio() {
   useEffect(() => {
     fetchPortfolio();
 
-    // Set up auto-refresh every 15 seconds
-    const interval = setInterval(fetchPortfolio, 15000);
+    // Set up auto-refresh every 60 seconds
+    const interval = setInterval(fetchPortfolio, 60000);
 
     return () => clearInterval(interval);
   }, [fetchPortfolio]);
